@@ -1,0 +1,131 @@
+---
+title: "Kelompok 11_Analisis Manova dan Mancova pada Dataset Biaya Asuransi Kesehatan (Medical Cost Personal Dataset) "
+output: html_document
+author: "Nor Hofifah (24031554009), Zahra Brillianty Putri (24031554014), Khofifah Dwi Sanni El Randi (24031554156)"
+date: "2026-04-03"
+---
+
+
+```{r message=FALSE, warning=FALSE}
+library(readr)
+library(dplyr)
+library(ggplot2)
+library(car)
+```
+
+---
+Pada tahap awal, dilakukan pemanggilan beberapa library yang dibutuhkan dalam proses analisis data. Library readr digunakan untuk membaca dataset, dplyr untuk manipulasi data, ggplot2 untuk visualisasi, serta car untuk mendukung analisis statistik multivariat seperti MANOVA dan MANCOVA.
+---
+
+
+
+```{r}
+# Import dataset 
+data <- read.csv("insurance.csv")
+
+# Lihat struktur data
+str(data)
+
+# Ringkasan data
+summary(data)
+```
+---
+Selanjutnya, dataset diimpor ke dalam R menggunakan fungsi read.csv(). Setelah data berhasil dimuat, dilakukan pengecekan struktur data menggunakan str() untuk mengetahui tipe masing-masing variabel, serta summary() untuk melihat ringkasan statistik awal dari data yang akan dianalisis.
+---
+```{r}
+# Mengubah variabel kategorik menjadi factor
+data$sex <- as.factor(data$sex)
+data$smoker <- as.factor(data$smoker)
+data$region <- as.factor(data$region)
+
+# Cek ulang struktur
+str(data)
+```
+---
+Pada tahap ini dilakukan proses preprocessing dengan mengubah variabel kategorik seperti sex, smoker, dan region menjadi tipe factor. Hal ini penting karena analisis MANOVA membutuhkan variabel independen dalam bentuk kategori sebagai pembeda antar kelompok
+---
+```{r}
+summary(data[, c("charges", "bmi", "age")])
+```
+---
+Analisis statistik deskriptif dilakukan untuk mengetahui gambaran umum dari variabel utama, yaitu charges, bmi, dan age. Hasil ini memberikan informasi mengenai nilai minimum, maksimum, rata-rata, serta distribusi awal data.
+---
+```{r}
+# Histogram charges
+ggplot(data, aes(x = charges)) +
+  geom_histogram(bins = 30, fill = "red", alpha = 0.7)
+
+# Histogram BMI
+ggplot(data, aes(x = bmi)) +
+  geom_histogram(bins = 30, fill = "green", alpha = 0.7)
+
+# Boxplot charges berdasarkan smoker
+ggplot(data, aes(x = smoker, y = charges)) +
+  geom_boxplot(fill = "orange")
+
+# Boxplot BMI berdasarkan region
+ggplot(data, aes(x = region, y = bmi)) +
+  geom_boxplot(fill = "blue")
+```
+
+---
+Visualisasi data dilakukan untuk melihat pola distribusi dan perbedaan antar kelompok. Histogram digunakan untuk melihat distribusi variabel numerik seperti charges dan bmi, sedangkan boxplot digunakan untuk membandingkan distribusi data berdasarkan kelompok seperti smoker dan region.
+---
+
+```{r}
+shapiro.test(data$charges)
+shapiro.test(data$bmi)
+```
+
+```{r}
+cor(data$charges, data$bmi)
+```
+---
+Pengujian asumsi dilakukan sebelum analisis utama. Uji normalitas menggunakan Shapiro-Wilk test bertujuan untuk mengetahui apakah data berdistribusi normal. Selain itu, dilakukan uji korelasi antar variabel dependen untuk memastikan tidak terjadi hubungan yang terlalu kuat yang dapat mempengaruhi hasil analisis MANOVA.
+---
+```{r}
+boxplot(charges ~ smoker, data = data)
+boxplot(bmi ~ region, data = data)
+```
+
+```{r}
+# Model MANOVA
+manova_model <- manova(cbind(charges, bmi) ~ smoker + region, data = data)
+
+# Hasil MANOVA
+summary(manova_model)
+
+# Hasil ANOVA per variabel
+summary.aov(manova_model)
+```
+---
+Analisis MANOVA dilakukan untuk menguji pengaruh variabel independen, yaitu smoker dan region, terhadap dua variabel dependen secara simultan, yaitu charges dan bmi. Output yang dihasilkan digunakan untuk mengetahui apakah terdapat perbedaan yang signifikan antar kelompok.
+---
+```{r}
+# Model MANCOVA (dengan covariate age)
+mancova_model <- manova(cbind(charges, bmi) ~ smoker + region + age, data = data)
+
+# Hasil MANCOVA
+summary(mancova_model)
+
+# ANOVA detail
+summary.aov(mancova_model)
+```
+
+---
+Analisis MANCOVA merupakan pengembangan dari MANOVA dengan menambahkan variabel age sebagai kovariat. Tujuannya adalah untuk mengontrol pengaruh usia terhadap variabel dependen, sehingga hasil analisis menjadi lebih akurat dan mencerminkan kondisi yang lebih nyata.
+---
+```{r}
+# Korelasi lengkap
+cor(data[, c("charges", "bmi", "age")])
+
+# Rata-rata charges per smoker
+aggregate(charges ~ smoker, data = data, mean)
+
+# Rata-rata BMI per region
+aggregate(bmi ~ region, data = data, mean)
+```
+
+---
+Analisis tambahan dilakukan untuk melihat rata-rata nilai charges berdasarkan status merokok serta rata-rata bmi berdasarkan wilayah. Hasil ini membantu memperkuat interpretasi dalam pembahasan
+---
